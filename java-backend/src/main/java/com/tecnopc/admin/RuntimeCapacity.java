@@ -4,7 +4,7 @@ import java.util.Map;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.LongAdder;
 
-/** Process-local operational counters, with no usernames, payloads or references. */
+/** Contadores de operación agregados para este proceso. */
 public final class RuntimeCapacity {
     private final AtomicInteger active=new AtomicInteger();
     private final AtomicInteger peak=new AtomicInteger();

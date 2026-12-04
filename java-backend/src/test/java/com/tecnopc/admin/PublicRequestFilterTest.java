@@ -29,7 +29,7 @@ class PublicRequestFilterTest {
         assertEquals(429, paymentStatus(filter, "client-8191"));
         for (int i = 8192; i < 9000; i++) assertEquals(200, paymentStatus(filter, "client-" + i));
         assertEquals(429, paymentStatus(filter, "client-8191"));
-        // The oldest entry was evicted, so its next request starts a new window.
+        // La entrada más antigua se eliminó. Su próxima solicitud inicia un nuevo intervalo.
         for (int i = 0; i < 10; i++) assertEquals(200, paymentStatus(filter, "client-0"));
         assertEquals(429, paymentStatus(filter, "client-0"));
     }
@@ -51,7 +51,7 @@ class PublicRequestFilterTest {
         time.set(10_000);
         for (int i = 0; i < 10; i++) assertEquals(200, paymentStatus(filter, "active-0"));
         for (int i = 1; i < 8191; i++) assertEquals(200, paymentStatus(filter, "active-" + i));
-        // Make the expired entry more recently used than active-0.
+        // Usa la entrada vencida después de active-0 para que quede como la más reciente de las dos.
         time.set(59_999);
         assertEquals(200, paymentStatus(filter, "expires-first"));
         time.set(60_000);

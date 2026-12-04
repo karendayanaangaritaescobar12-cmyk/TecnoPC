@@ -1,5 +1,6 @@
 package com.tecnopc.admin;
 
+import com.tecnopc.admin.avisos.ServicioAvisosClientes;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.math.BigDecimal;
 import java.util.UUID;
@@ -14,7 +15,7 @@ import org.springframework.jdbc.datasource.DriverManagerDataSource;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
-/** Actual JDBC transactions on H2/MySQL mode; does not certify MySQL deployment. */
+/** Ejecuta transacciones JDBC reales en H2 con el modo de compatibilidad MySQL. */
 class PaymentTransactionTest {
     JdbcTemplate jdbc;
     MercadoPagoClient gateway;
@@ -35,7 +36,7 @@ class PaymentTransactionTest {
         gateway = mock(MercadoPagoClient.class);
         when(gateway.payment("123")).thenReturn(new ObjectMapper().readTree("{\"id\":123,\"external_reference\":\"" + REF +
             "\",\"currency_id\":\"COP\",\"transaction_amount\":119.00,\"status\":\"approved\"}"));
-        service = new PaymentService(jdbc, gateway, new DataSourceTransactionManager(dataSource), mock(CustomerNotifications.class));
+        service = new PaymentService(jdbc, gateway, new DataSourceTransactionManager(dataSource), mock(ServicioAvisosClientes.class));
     }
 
     @Test void simultaneousDuplicateNotificationsDeductOnce() throws Exception {

@@ -1,5 +1,6 @@
 package com.tecnopc.admin;
 
+import com.tecnopc.admin.avisos.ServicioAvisosClientes;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.math.BigDecimal;
 import java.util.List;
@@ -28,7 +29,7 @@ class PaymentServiceTest {
 
     @BeforeEach void setup() {
         lenient().when(manager.getTransaction(any())).thenReturn(new SimpleTransactionStatus());
-        service = new PaymentService(jdbc, gateway, manager, mock(CustomerNotifications.class));
+        service = new PaymentService(jdbc, gateway, manager, mock(ServicioAvisosClientes.class));
     }
 
     private Map<String, Object> order(String state) {

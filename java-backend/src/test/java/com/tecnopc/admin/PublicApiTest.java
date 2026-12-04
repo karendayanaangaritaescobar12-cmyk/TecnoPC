@@ -1,5 +1,7 @@
 package com.tecnopc.admin;
 
+import com.tecnopc.admin.asistente.ServicioAsistenteClientes;
+import com.tecnopc.admin.avisos.ServicioAvisosClientes;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -19,13 +21,13 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 @WebMvcTest(controllers = {PublicController.class, PaymentController.class}, properties = "MP_WEBHOOK_SECRET=test-secret")
-@Import({SecurityConfig.class, CustomerChat.class, PublicCatalog.class})
+@Import({SecurityConfig.class, ServicioAsistenteClientes.class, PublicCatalog.class})
 class PublicApiTest {
     @Autowired MockMvc mvc;
     @MockitoBean JdbcTemplate jdbc;
     @MockitoBean PaymentService payments;
     @MockitoBean CheckoutService checkout;
-    @MockitoBean CustomerNotifications notifications;
+    @MockitoBean ServicioAvisosClientes notifications;
     private static final AtomicInteger client = new AtomicInteger();
 
     private MockHttpServletRequestBuilder json(String path, String body) {

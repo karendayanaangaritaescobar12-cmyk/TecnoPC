@@ -1,4 +1,4 @@
-package com.tecnopc.admin;
+package com.tecnopc.admin.seguridad;
 
 import java.io.IOException;
 import jakarta.servlet.FilterChain;
@@ -8,8 +8,8 @@ import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.http.MediaType;
 import org.springframework.web.filter.OncePerRequestFilter;
 
-/** Basic credentials are for native clients; reject browser initiated mutations. */
-final class DesktopRequestFilter extends OncePerRequestFilter {
+/** Rechaza las modificaciones iniciadas desde un navegador en las rutas internas. */
+public final class FiltroSolicitudesEscritorio extends OncePerRequestFilter {
     @Override
     protected boolean shouldNotFilter(HttpServletRequest request) {
         String path = request.getServletPath();

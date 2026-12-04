@@ -9,7 +9,7 @@ import org.springframework.dao.DataAccessException;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.server.ResponseStatusException;
 
-/** Five-second public catalogue snapshot; never used to authorize a sale or payment. */
+/** La copia del catálogo público dura cinco segundos. La autorización comercial consulta los datos vigentes. */
 @Service
 public class PublicCatalog {
     static final String SQL="SELECT id,nombre,categoria,sku,especificaciones,stock,precio FROM productos ORDER BY nombre LIMIT 2000";

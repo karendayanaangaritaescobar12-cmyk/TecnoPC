@@ -1,4 +1,4 @@
-package com.tecnopc.admin;
+package com.tecnopc.admin.operaciones;
 
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.*;
@@ -13,17 +13,17 @@ import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.web.server.ResponseStatusException;
 
-/** The reservation, business writes and replay result commit or roll back together. */
+/** La reserva, los cambios del negocio y el resultado del reintento se confirman o revierten juntos. */
 @Service
-public class IdempotencyService {
+public class ServicioIdempotencia {
     private final JdbcTemplate jdbc;
     private final TransactionTemplate transaction;
     private final ObjectMapper json;
-    public IdempotencyService(JdbcTemplate jdbc,PlatformTransactionManager manager,ObjectMapper json){
+    public ServicioIdempotencia(JdbcTemplate jdbc,PlatformTransactionManager manager,ObjectMapper json){
         this.jdbc=jdbc;this.transaction=new TransactionTemplate(manager);
         this.json=json.copy().enable(DeserializationFeature.USE_BIG_DECIMAL_FOR_FLOATS);
     }
-    static String key(String value){
+    public static String key(String value){
         if(value==null||!value.matches("[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}"))
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"Falta una clave Idempotency-Key UUID válida. Actualiza el cliente antes de registrar la operación.");
         return value.toLowerCase(Locale.ROOT);
@@ -47,8 +47,8 @@ public class IdempotencyService {
                 return result;
             });
         }catch(DuplicateKeyException duplicate){
-            // Read only after the failed transaction has rolled back. InnoDB may
-            // otherwise retain its old snapshot or locks after a duplicate statement.
+            // Consulta el resultado después de revertir la transacción fallida.
+            // InnoDB puede mantener la vista anterior o los bloqueos tras una operación duplicada.
             var replay=read(scope,principal,key,hash);
             if(replay==null)throw duplicate;
             return replay;

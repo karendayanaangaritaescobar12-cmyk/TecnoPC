@@ -16,7 +16,7 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.web.authentication.www.BasicAuthenticationConverter;
 import org.springframework.web.filter.OncePerRequestFilter;
 
-/** Bounded, process-local protection before any HTTP Basic password verification. */
+/** Aplica límites por proceso antes de verificar las credenciales de HTTP Basic. */
 final class LoginAttemptFilter extends OncePerRequestFilter {
     private static final long WINDOW = 600_000;
     private static final int CAPACITY = 8192;
@@ -57,8 +57,8 @@ final class LoginAttemptFilter extends OncePerRequestFilter {
                 var token=converter.convert(request);
                 if(token==null)throw new IllegalArgumentException();
                 try {
-                    // All supported account creation paths require this alphabet. This also
-                    // prevents alternate spellings under a case-insensitive SQL collation.
+                    // Todas las vías de creación de cuentas exigen este conjunto de caracteres.
+                    // Esto evita variantes del mismo nombre bajo una intercalación SQL que ignora mayúsculas y minúsculas.
                     if(!token.getName().matches("[a-zA-Z0-9._-]{3,60}") ||
                             token.getCredentials().toString().getBytes(StandardCharsets.UTF_8).length>72)
                         throw new IllegalArgumentException();
@@ -68,7 +68,7 @@ final class LoginAttemptFilter extends OncePerRequestFilter {
                 account="<invalid>"; malformed=true;
             }
         }
-        // Never trust client-supplied forwarding headers to bypass limits.
+        // Usa la dirección validada por el servidor para aplicar el límite.
         Permit permit=acquire(request.getRemoteAddr(),account);
         if(permit.retryAfter()>0) {
             response.setStatus(429);
@@ -96,7 +96,7 @@ final class LoginAttemptFilter extends OncePerRequestFilter {
         }
     }
 
-    /** Runs immediately after Basic authentication, before business logic. */
+    /** Se ejecuta después de la autenticación Basic y antes de la lógica del negocio. */
     OncePerRequestFilter authenticationCompletedFilter() {
         return new OncePerRequestFilter() {
             @Override protected void doFilterInternal(HttpServletRequest request,HttpServletResponse response,
@@ -119,8 +119,8 @@ final class LoginAttemptFilter extends OncePerRequestFilter {
         Key accountKey=new Key("account","",account);
         Key pairKey=new Key("pair",origin,account);
         Key[] keys={sourceKey,accountKey,pairKey};
-        // Check existing limits before allocating state. A blocked source cannot
-        // fill the map merely by changing the supplied username on each request.
+        // Comprueba los límites vigentes antes de reservar espacio. Así, un origen bloqueado
+        // queda impedido de llenar el mapa con un nombre de usuario distinto en cada solicitud.
         long existingBlock=0;
         for(Key key:keys){var existing=buckets.get(key);if(existing!=null)existingBlock=Math.max(existingBlock,existing.blockedUntil);}
         if(existingBlock>now)return new Permit(null,null,null,(int)((existingBlock-now+999)/1000));
@@ -138,7 +138,7 @@ final class LoginAttemptFilter extends OncePerRequestFilter {
         Bucket source=buckets.computeIfAbsent(sourceKey,k->new Bucket());
         Bucket user=buckets.computeIfAbsent(accountKey,k->new Bucket());
         Bucket pair=buckets.computeIfAbsent(pairKey,k->new Bucket());
-        // Atomic reservation prevents simultaneous requests from all passing a stale counter.
+        // Actualiza el contador de forma atómica para aplicar el límite a las solicitudes simultáneas.
         for(Bucket bucket:new Bucket[]{source,user,pair}){bucket.active++;bucket.lastSeen=now;}
         active++;
         return new Permit(source,user,pair,0);
@@ -153,8 +153,8 @@ final class LoginAttemptFilter extends OncePerRequestFilter {
             failed(permit.account(),now,WINDOW,20,30);
             failed(permit.pair(),now,WINDOW,5,60);
         } else if(success) {
-            // Successful access clears only this origin/account pair. A known password
-            // must not clear a source-wide spray or a distributed attack on an account.
+            // Un inicio de sesión exitoso reinicia el contador para este par de origen y cuenta.
+            // Se conservan los límites globales por origen y por cuenta.
             permit.pair().failures=0;
             permit.pair().blockedUntil=0;
         }

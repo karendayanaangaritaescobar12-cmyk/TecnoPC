@@ -41,7 +41,7 @@ No se editaron las migraciones V1 y V2. Se probó aplicar V3 a una base H2 con e
 V2 y registros existentes, conservando pedidos y stock. Esto no reemplaza una copia
 de seguridad ni una prueba de migración en TiDB real.
 
-`IdempotencyService` guarda la reserva, las escrituras de negocio y el resultado en
+`ServicioIdempotencia` guarda la reserva, las escrituras de negocio y el resultado en
 una sola transacción. Una colisión concurrente se resuelve leyendo el resultado
 confirmado después de revertir la transacción perdedora. La restricción SQL, no un
 mapa de memoria de Java, es la protección compartida entre servidores.

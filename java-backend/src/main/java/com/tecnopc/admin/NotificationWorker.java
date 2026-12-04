@@ -40,12 +40,12 @@ public class NotificationWorker {
     private NotificationSender.Job claim(Set<String> channels) {
         return transaction.execute(status -> {
             var now=Timestamp.from(Instant.now());
-            // A crashed WhatsApp send may have reached Meta. Never resend it blindly.
+            // Es posible que Meta haya recibido el mensaje antes de la interrupción. Evita repetir el envío automáticamente.
             jdbc.update("UPDATE notificaciones SET estado='revision',ultimo_error='ENVIO_AMBIGUO' WHERE estado='enviando' AND bloqueo_hasta<? AND (canal='whatsapp' OR intentos>=5 OR creado_en<?)",
                 now,Timestamp.from(Instant.now().minusSeconds(23*3600)));
             jdbc.update("UPDATE notificaciones SET estado='revision',ultimo_error='VENTANA_REINTENTO_VENCIDA' WHERE canal='correo' AND estado='pendiente' AND intentos>0 AND creado_en<?",
                 Timestamp.from(Instant.now().minusSeconds(23*3600)));
-            // TiDB does not implement SKIP LOCKED. Hold the row lock only while claiming.
+            // TiDB carece de SKIP LOCKED. Mantén el bloqueo de fila solo mientras se reserva el envío.
             var rows=jdbc.queryForList("SELECT * FROM notificaciones WHERE (estado='pendiente' OR (estado='enviando' AND bloqueo_hasta<?)) AND siguiente_intento<=? AND intentos<5 AND canal IN (?,?) ORDER BY creado_en,id LIMIT 1 FOR UPDATE",
                 now,now,channels.contains("correo")?"correo":"",channels.contains("whatsapp")?"whatsapp":"");
             if(rows.isEmpty()) return null;

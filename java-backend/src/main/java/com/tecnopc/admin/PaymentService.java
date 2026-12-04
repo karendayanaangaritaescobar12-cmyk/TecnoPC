@@ -1,5 +1,6 @@
 package com.tecnopc.admin;
 
+import com.tecnopc.admin.avisos.ServicioAvisosClientes;
 import com.fasterxml.jackson.databind.JsonNode;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -21,9 +22,9 @@ public class PaymentService {
     private final JdbcTemplate jdbc;
     private final MercadoPagoClient gateway;
     private final TransactionTemplate transaction;
-    private final CustomerNotifications notifications;
+    private final ServicioAvisosClientes notifications;
 
-    public PaymentService(JdbcTemplate jdbc, MercadoPagoClient gateway, PlatformTransactionManager manager, CustomerNotifications notifications) {
+    public PaymentService(JdbcTemplate jdbc, MercadoPagoClient gateway, PlatformTransactionManager manager, ServicioAvisosClientes notifications) {
         this.jdbc = jdbc;
         this.gateway = gateway;
         this.transaction = new TransactionTemplate(manager);
@@ -75,7 +76,7 @@ public class PaymentService {
         try {
             URI uri = URI.create(link);
             String host = uri.getHost();
-            // Redirect only to the provider's checkout domains, never arbitrary URLs.
+            // Solo redirige a los dominios de pago del proveedor.
             if (link.length()>2048 || !"https".equalsIgnoreCase(uri.getScheme()) || uri.getUserInfo() != null || host == null ||
                 !(host.equals("www.mercadopago.com.co") || host.equals("sandbox.mercadopago.com.co")))
                 throw new IllegalArgumentException();
@@ -118,7 +119,7 @@ public class PaymentService {
             if (quantity < 1) return review(order.get("id"), paymentId);
             quantities.merge(((Number) line.get("producto_id")).longValue(), quantity, Math::addExact);
         }
-        // Lock/check every product before modifying stock; shortage never leaves a partial sale.
+        // Bloquea y verifica todos los productos antes de descontar existencias para evitar ventas parciales.
         for (var entry : quantities.entrySet()) {
             var products = jdbc.queryForList("SELECT stock FROM productos WHERE id=? FOR UPDATE", entry.getKey());
             if (products.isEmpty() || ((Number) products.getFirst().get("stock")).intValue() < entry.getValue())

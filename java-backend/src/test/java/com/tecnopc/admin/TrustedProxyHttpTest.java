@@ -19,7 +19,7 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.boot.test.context.TestConfiguration;
 import static org.junit.jupiter.api.Assertions.*;
 
-/** Real local HTTP and Tomcat; no database, Render access, or payment creation. */
+/** Ejecuta peticiones HTTP locales sobre Tomcat para verificar el manejo del proxy. */
 class TrustedProxyHttpTest {
     @TestConfiguration(proxyBeanMethods = false)
     @EnableAutoConfiguration(exclude = {DataSourceAutoConfiguration.class,

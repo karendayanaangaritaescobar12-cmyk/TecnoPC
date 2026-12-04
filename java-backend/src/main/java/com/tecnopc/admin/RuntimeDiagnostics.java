@@ -6,7 +6,7 @@ import javax.sql.DataSource;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
-/** Protected by the existing ADMIN route rule. Never returns URLs or credentials. */
+/** La ruta exige el rol ADMIN y entrega un resumen de diagnóstico sin URLs ni credenciales. */
 @RestController
 public class RuntimeDiagnostics {
     private final DataSource datasource;private final RuntimeCapacity capacity;

@@ -2,7 +2,7 @@ package com.tecnopc.admin;
 
 import jakarta.validation.constraints.*;
 
-/** Only explicitly selected channels may receive transactional notifications. */
+/** Los avisos de una transacción se envían solo por los canales elegidos expresamente. */
 public record NotificationContact(
     @Email @Size(max=254) String correo,
     @Pattern(regexp="^$|\\+[1-9][0-9]{7,14}") String whatsapp,

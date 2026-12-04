@@ -1,5 +1,6 @@
 package com.tecnopc.admin;
 
+import com.tecnopc.admin.operaciones.ServicioIdempotencia;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.*;
@@ -32,7 +33,7 @@ public class PaymentController {
     @PostMapping({"/api/public/pagos","/api/public/v2/pagos"})
     @ResponseStatus(HttpStatus.CREATED)
     public Map<String, Object> start(@Valid @RequestBody Checkout request,@RequestHeader(name="Idempotency-Key",required=false) String key) {
-        IdempotencyService.key(key);
+        ServicioIdempotencia.key(key);
         if (secret.isBlank()) throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "Notificaciones de pago no configuradas");
         return checkout.start(request,key);
     }

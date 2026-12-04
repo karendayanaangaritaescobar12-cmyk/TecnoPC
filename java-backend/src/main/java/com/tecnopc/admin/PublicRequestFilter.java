@@ -12,7 +12,7 @@ import jakarta.servlet.http.*;
 import org.springframework.http.MediaType;
 import org.springframework.web.filter.OncePerRequestFilter;
 
-/** Bounded, per-process limits. Uses the container-resolved address, never raw forwarding headers. */
+/** Aplica límites por proceso y usa la dirección del cliente resuelta por el contenedor. */
 final class PublicRequestFilter extends OncePerRequestFilter {
     private static final int MAX_BODY = 65536;
     private static final int MAX_WINDOWS = 8192;
@@ -64,7 +64,7 @@ final class PublicRequestFilter extends OncePerRequestFilter {
             return;
         }
         if (!request.getMethod().equals("POST")) { chain.doFilter(request, response); return; }
-        // Webhook authentication uses signed query parameters, not its optional body.
+        // El webhook se autentica mediante los parámetros firmados de la URL.
         if (!path.endsWith("/webhook")) {
             try {
                 if (request.getContentType() == null ||
@@ -96,7 +96,7 @@ final class PublicRequestFilter extends OncePerRequestFilter {
 
     private synchronized boolean allow(String key, int max) {
         long now = elapsedMillis.getAsLong();
-        // Clean at most every ten seconds while requests arrive; no background thread.
+        // Las solicitudes activan la limpieza como máximo una vez cada diez segundos.
         if (now >= nextCleanup) {
             windows.entrySet().removeIf(entry -> entry.getValue().expires() <= now);
             nextCleanup = now + CLEANUP_INTERVAL_MILLIS;
@@ -104,8 +104,8 @@ final class PublicRequestFilter extends OncePerRequestFilter {
         Window window = windows.get(key);
         if (window == null || window.expires() <= now) {
             if (window == null && windows.size() >= MAX_WINDOWS) {
-                // Expired entries go first. If all are active, admit the new visitor
-                // by forgetting the least recently used entry instead of blocking everyone new.
+                // Elimina primero las entradas vencidas. Si todas siguen activas,
+                // elimina la menos reciente para dar paso al visitante nuevo.
                 windows.entrySet().removeIf(entry -> entry.getValue().expires() <= now);
                 if (windows.size() >= MAX_WINDOWS) {
                     var oldest = windows.keySet().iterator();

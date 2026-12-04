@@ -21,13 +21,11 @@ No se detuvo el servidor ni se aplicó V3 sobre la base conectada durante esta r
 
 ## Comprobación local reproducible
 
-Abrir `VERIFICAR_OPERACION.cmd`. Ejecuta un script que compara los hashes de los
-artefactos, consulta salud y vida y, si Windows permite identificarlo, muestra el
-nombre del JAR del proceso. Guarda el resultado en `logs/operacion-estado.json`.
-
-El verificador no pide contraseñas, no modifica datos de la base y no declara
-listos los pagos por obtener HTTP 200. Puede consultarse con otro plazo mediante
-`packaging/verificar-operacion.ps1 -TimeoutSec 20`.
+Desde PowerShell en la raíz del repositorio, ejecuta
+`./packaging/verificar-operacion.ps1` para comparar los hashes de los artefactos
+y consultar el estado del servidor. Cuando Windows permite identificar el
+proceso, el script también registra el nombre del JAR. El resultado se guarda
+en `logs/operacion-estado.json`. Usa `-TimeoutSec 20` para ampliar el plazo.
 
 ## Primero: respaldo y recuperación
 

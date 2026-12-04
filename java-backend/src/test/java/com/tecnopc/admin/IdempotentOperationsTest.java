@@ -1,5 +1,9 @@
 package com.tecnopc.admin;
 
+import com.tecnopc.admin.avisos.ServicioAvisosClientes;
+import com.tecnopc.admin.operaciones.ServicioIdempotencia;
+import com.tecnopc.admin.ventas.ControladorVentas;
+import com.tecnopc.admin.ventas.ServicioRegistroVentas;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.math.BigDecimal;
 import java.sql.Timestamp;
@@ -17,37 +21,37 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 
-/** Actual SQL constraints/transactions; no real gateway requests. */
+/** Comprueba restricciones y transacciones SQL reales con una pasarela simulada. */
 class IdempotentOperationsTest {
-    JdbcTemplate jdbc;DataSourceTransactionManager manager;IdempotencyService idempotency;
-    PaymentService payments;CheckoutService checkout;VendedorController sales;
-    MercadoPagoClient gateway;ObjectMapper json=new ObjectMapper();CustomerNotifications notifications;
+    JdbcTemplate jdbc;DataSourceTransactionManager manager;ServicioIdempotencia idempotency;
+    PaymentService payments;CheckoutService checkout;ControladorVentas sales;
+    MercadoPagoClient gateway;ObjectMapper json=new ObjectMapper();ServicioAvisosClientes notifications;
     @BeforeEach void setup() throws Exception {
         var ds=new DriverManagerDataSource("jdbc:h2:mem:"+UUID.randomUUID()+";MODE=MySQL;DB_CLOSE_DELAY=-1;LOCK_TIMEOUT=5000","sa","");
         Flyway.configure().dataSource(ds).load().migrate();jdbc=new JdbcTemplate(ds);manager=new DataSourceTransactionManager(ds);
         jdbc.update("INSERT INTO productos(id,nombre,categoria,precio,stock) VALUES (1,'SSD','ssd',100.00,5)");
-        idempotency=new IdempotencyService(jdbc,manager,json);notifications=new CustomerNotifications(jdbc,json);gateway=mock(MercadoPagoClient.class);
+        idempotency=new ServicioIdempotencia(jdbc,manager,json);notifications=new ServicioAvisosClientes(jdbc,json);gateway=mock(MercadoPagoClient.class);
         payments=new PaymentService(jdbc,gateway,manager,notifications);checkout=new CheckoutService(idempotency,payments,jdbc,manager);
-        sales=new VendedorController(jdbc,manager,notifications,idempotency);
+        sales=new ControladorVentas(jdbc, new ServicioRegistroVentas(jdbc, manager, notifications, idempotency));
         lenient().when(gateway.preference(anyString(),any())).thenReturn(json.readTree("{\"init_point\":\"https://sandbox.mercadopago.com.co/checkout/v1/redirect?pref_id=example\"}"));
     }
     private int count(String table){return jdbc.queryForObject("SELECT COUNT(*) FROM "+table,Integer.class);}
     private int stock(){return jdbc.queryForObject("SELECT stock FROM productos WHERE id=1",Integer.class);}
     private PaymentController.Checkout request(){return new PaymentController.Checkout("Ana",List.of(new PaymentController.Item(1L,1)));}
-    private VendedorController.Venta sale(){return new VendedorController.Venta("Ana","",List.of(new VendedorController.Item(1L,1)),new NotificationContact("client@example.com","",true,false));}
+    private ServicioRegistroVentas.Venta sale(){return new ServicioRegistroVentas.Venta("Ana","",List.of(new ServicioRegistroVentas.Item(1L,1)),new NotificationContact("client@example.com","",true,false));}
     private UsernamePasswordAuthenticationToken user(){return UsernamePasswordAuthenticationToken.authenticated("seller",null,List.of());}
 
     @Test void aCommittedSaleReplaysAfterRestartEvenWhenStockAndPricesChanged() {
         String key=UUID.randomUUID().toString();var first=sales.venta(sale(),user(),key);
         jdbc.update("UPDATE productos SET stock=0,precio=900 WHERE id=1");
-        var restarted=new VendedorController(jdbc,manager,notifications,new IdempotencyService(jdbc,manager,new ObjectMapper()));
+        var restarted=new ControladorVentas(jdbc, new ServicioRegistroVentas(jdbc, manager, notifications, new ServicioIdempotencia(jdbc, manager, new ObjectMapper())));
         var replay=restarted.venta(sale(),user(),key.toUpperCase(Locale.ROOT));
         assertEquals(first.getBody().toString(),replay.getBody().toString());
         assertEquals(1,count("compras"));assertEquals(1,count("compra_detalles"));assertEquals(1,count("notificaciones"));assertEquals(0,stock());
     }
     @Test void changingTheRequestUnderTheSameKeyIsAConflict() {
         String key=UUID.randomUUID().toString();sales.venta(sale(),user(),key);
-        var changed=new VendedorController.Venta("Otro cliente","",sale().items(),sale().contacto());
+        var changed=new ServicioRegistroVentas.Venta("Otro cliente","",sale().items(),sale().contacto());
         assertEquals(409,assertThrows(ResponseStatusException.class,()->sales.venta(changed,user(),key)).getStatusCode().value());
         assertEquals(1,count("compras"));assertEquals(4,stock());
     }
@@ -80,7 +84,7 @@ class IdempotentOperationsTest {
     }
     @Test void checkoutReplaysTheSameOrderAndTheSameProviderLinkAfterRestart() {
         String key=UUID.randomUUID().toString();var first=checkout.start(request(),key);
-        var restarted=new CheckoutService(new IdempotencyService(jdbc,manager,json),payments,jdbc,manager);
+        var restarted=new CheckoutService(new ServicioIdempotencia(jdbc,manager,json),payments,jdbc,manager);
         var replay=restarted.start(request(),key);
         assertEquals(first.get("referencia"),replay.get("referencia"));assertEquals(first.get("url_pago"),replay.get("url_pago"));
         assertEquals(1,count("pagos_online"));assertEquals(1,count("pago_items"));assertEquals(5,stock());

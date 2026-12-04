@@ -1,4 +1,4 @@
-package com.tecnopc.admin;
+package com.tecnopc.admin.estado;
 
 import java.util.Map;
 import org.springframework.http.ResponseEntity;
@@ -6,15 +6,15 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
-public class HealthController {
+public class ControladorEstadoSistema {
     private final JdbcTemplate jdbc;
     private final java.time.Clock clock;
     private final java.util.concurrent.locks.ReentrantLock probe=new java.util.concurrent.locks.ReentrantLock();
     private record Result(boolean healthy,long expires){}
     private volatile Result result;
     @org.springframework.beans.factory.annotation.Autowired
-    public HealthController(JdbcTemplate jdbc) { this(jdbc,java.time.Clock.systemUTC()); }
-    HealthController(JdbcTemplate jdbc,java.time.Clock clock){this.jdbc=jdbc;this.clock=clock;}
+    public ControladorEstadoSistema(JdbcTemplate jdbc) { this(jdbc,java.time.Clock.systemUTC()); }
+    ControladorEstadoSistema(JdbcTemplate jdbc,java.time.Clock clock){this.jdbc=jdbc;this.clock=clock;}
     @GetMapping("/livez")
     public Map<String,String> live(){return Map.of("estado","vivo");}
     @GetMapping("/healthz")

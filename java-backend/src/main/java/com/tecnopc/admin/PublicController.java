@@ -1,5 +1,7 @@
 package com.tecnopc.admin;
 
+import com.tecnopc.admin.asistente.ServicioAsistenteClientes;
+import com.tecnopc.admin.avisos.ServicioAvisosClientes;
 import java.util.List;
 import java.util.Map;
 import jakarta.validation.Valid;
@@ -17,11 +19,11 @@ import org.springframework.jdbc.support.GeneratedKeyHolder;
 @RequestMapping("/api/public")
 public class PublicController {
     private final JdbcTemplate jdbc;
-    private final CustomerChat chat;
-    private final CustomerNotifications notifications;
+    private final ServicioAsistenteClientes chat;
+    private final ServicioAvisosClientes notifications;
     private final PublicCatalog catalog;
 
-    public PublicController(JdbcTemplate jdbc, CustomerChat chat, CustomerNotifications notifications, PublicCatalog catalog) {
+    public PublicController(JdbcTemplate jdbc, ServicioAsistenteClientes chat, ServicioAvisosClientes notifications, PublicCatalog catalog) {
         this.jdbc = jdbc;
         this.chat = chat;
         this.notifications = notifications;

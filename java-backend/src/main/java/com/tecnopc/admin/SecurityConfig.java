@@ -1,4 +1,6 @@
 package com.tecnopc.admin;
+
+import com.tecnopc.admin.seguridad.FiltroSolicitudesEscritorio;
 import org.springframework.context.annotation.*;
 import org.springframework.http.HttpMethod;
 import org.springframework.security.config.Customizer;
@@ -36,7 +38,7 @@ public class SecurityConfig {
        .referrerPolicy(policy->policy.policy(org.springframework.security.web.header.writers.ReferrerPolicyHeaderWriter.ReferrerPolicy.NO_REFERRER))
        .permissionsPolicy(policy->policy.policy("camera=(), microphone=(), geolocation=()")))
    .addFilterBefore(new PublicRequestFilter(), BasicAuthenticationFilter.class)
-   .addFilterBefore(new DesktopRequestFilter(), BasicAuthenticationFilter.class)
+   .addFilterBefore(new FiltroSolicitudesEscritorio(), BasicAuthenticationFilter.class)
    .addFilterBefore(loginAttempts, BasicAuthenticationFilter.class)
    .addFilterAfter(loginAttempts.authenticationCompletedFilter(), BasicAuthenticationFilter.class)
    .sessionManagement(session->session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))

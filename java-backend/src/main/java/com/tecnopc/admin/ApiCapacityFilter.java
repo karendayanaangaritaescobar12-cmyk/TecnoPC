@@ -7,7 +7,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.concurrent.Semaphore;
 import org.springframework.web.filter.OncePerRequestFilter;
 
-/** Reject excess work before authentication/SQL; static assets remain available. */
+/** Rechaza el exceso de solicitudes antes de autenticar o consultar SQL. Los recursos estáticos siguen disponibles. */
 final class ApiCapacityFilter extends OncePerRequestFilter {
     private static final int MAX_BODY=65_536;
     private final Semaphore total=new Semaphore(12);

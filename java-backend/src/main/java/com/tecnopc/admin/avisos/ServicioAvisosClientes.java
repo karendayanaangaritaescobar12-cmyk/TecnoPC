@@ -1,5 +1,6 @@
-package com.tecnopc.admin;
+package com.tecnopc.admin.avisos;
 
+import com.tecnopc.admin.NotificationContact;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.util.Set;
@@ -9,14 +10,14 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 @Service
-public class CustomerNotifications {
+public class ServicioAvisosClientes {
     private final JdbcTemplate jdbc;
     private final ObjectMapper json;
     private final org.springframework.context.ApplicationEventPublisher events;
     public record PendingNotifications() {}
-    public CustomerNotifications(JdbcTemplate jdbc, ObjectMapper json) { this(jdbc,json,null); }
+    public ServicioAvisosClientes(JdbcTemplate jdbc, ObjectMapper json) { this(jdbc,json,null); }
     @org.springframework.beans.factory.annotation.Autowired
-    public CustomerNotifications(JdbcTemplate jdbc, ObjectMapper json,org.springframework.context.ApplicationEventPublisher events) { this.jdbc=jdbc; this.json=json; this.events=events; }
+    public ServicioAvisosClientes(JdbcTemplate jdbc, ObjectMapper json,org.springframework.context.ApplicationEventPublisher events) { this.jdbc=jdbc; this.json=json; this.events=events; }
 
     public void saveContact(String table, Object id, NotificationContact contact) {
         if (contact == null) return;

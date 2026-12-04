@@ -9,7 +9,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.support.TransactionTemplate;
 
-/** Explicit local maintenance input, never an HTTP endpoint or a packaged default. */
+/** Lee los datos de mantenimiento indicados expresamente en el entorno local. */
 @Component @Order(1)
 public class LocalAccountReset implements ApplicationRunner {
     private final JdbcTemplate jdbc;

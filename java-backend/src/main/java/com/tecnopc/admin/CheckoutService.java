@@ -1,5 +1,6 @@
 package com.tecnopc.admin;
 
+import com.tecnopc.admin.operaciones.ServicioIdempotencia;
 import java.math.BigDecimal;
 import java.sql.Timestamp;
 import java.time.*;
@@ -8,12 +9,12 @@ import org.springframework.dao.DataAccessException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 
-/** Persist the order first; never hold its SQL transaction across a provider call. */
+/** Guarda el pedido y cierra su transacción SQL antes de llamar al proveedor. */
 @Service
 public class CheckoutService {
-    private final IdempotencyService idempotency;private final PaymentService payments;private final JdbcTemplate jdbc;
+    private final ServicioIdempotencia idempotency;private final PaymentService payments;private final JdbcTemplate jdbc;
     private final org.springframework.transaction.support.TransactionTemplate transition;
-    public CheckoutService(IdempotencyService idempotency,PaymentService payments,JdbcTemplate jdbc,org.springframework.transaction.PlatformTransactionManager manager){this.idempotency=idempotency;this.payments=payments;this.jdbc=jdbc;this.transition=new org.springframework.transaction.support.TransactionTemplate(manager);}
+    public CheckoutService(ServicioIdempotencia idempotency,PaymentService payments,JdbcTemplate jdbc,org.springframework.transaction.PlatformTransactionManager manager){this.idempotency=idempotency;this.payments=payments;this.jdbc=jdbc;this.transition=new org.springframework.transaction.support.TransactionTemplate(manager);}
     public Map<String,Object> start(PaymentController.Checkout request,String key){
         var saved=idempotency.execute("checkout","public",key,request,()->{
             var pending=payments.createPending(request);
@@ -30,8 +31,8 @@ public class CheckoutService {
                 var result=payments.paymentLink(pending);
                 transition.executeWithoutResult(status->jdbc.update("UPDATE preferencias_checkout SET estado='lista',enlace=? WHERE referencia=? AND estado='creando'",result.get("url_pago"),reference));
             }catch(org.springframework.web.server.ResponseStatusException | DataAccessException uncertain){
-                // A timeout may have happened after the provider created its preference.
-                // Do not automatically call it a second time on a retry.
+                // El proveedor puede haber creado la preferencia de pago antes de que venciera el plazo.
+                // Evita repetir automáticamente la llamada al reintentar.
                 transition.executeWithoutResult(status->{
                     jdbc.update("UPDATE preferencias_checkout SET estado='revision' WHERE referencia=? AND estado='creando'",reference);
                     jdbc.update("UPDATE pagos_online SET estado='revision' WHERE referencia=? AND estado='pendiente'",reference);

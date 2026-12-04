@@ -1,5 +1,6 @@
 package com.tecnopc.admin;
 
+import com.tecnopc.admin.avisos.ServicioAvisosClientes;
 import java.util.List;
 import java.util.Map;
 import org.springframework.http.HttpStatus;
@@ -11,8 +12,8 @@ import org.springframework.web.server.ResponseStatusException;
 @RestController
 @RequestMapping("/api/vendedor/pedidos")
 public class OrderFulfillmentController {
-    private final JdbcTemplate jdbc;private final CustomerNotifications notifications;
-    public OrderFulfillmentController(JdbcTemplate jdbc,CustomerNotifications notifications) { this.jdbc=jdbc;this.notifications=notifications; }
+    private final JdbcTemplate jdbc;private final ServicioAvisosClientes notifications;
+    public OrderFulfillmentController(JdbcTemplate jdbc,ServicioAvisosClientes notifications) { this.jdbc=jdbc;this.notifications=notifications; }
 
     @GetMapping
     public List<Map<String,Object>> pending() {

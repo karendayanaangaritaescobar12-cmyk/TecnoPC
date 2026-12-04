@@ -1,5 +1,9 @@
 package com.tecnopc.admin;
 
+import com.tecnopc.admin.asistente.ServicioAsistenteClientes;
+import com.tecnopc.admin.avisos.ServicioAvisosClientes;
+import com.tecnopc.admin.taller.ControladorTaller;
+import com.tecnopc.admin.taller.ServicioOrdenesTaller;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.math.BigDecimal;
 import java.util.Map;
@@ -17,7 +21,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
 class NotificationIntegrationTest {
-    JdbcTemplate jdbc;CustomerNotifications notifications;TransactionTemplate tx;Flyway flyway;
+    JdbcTemplate jdbc;ServicioAvisosClientes notifications;TransactionTemplate tx;Flyway flyway;
     DataSourceTransactionManager manager;
     NotificationSender sender;NotificationWorker worker;
     private final ObjectMapper json=new ObjectMapper();
@@ -27,11 +31,11 @@ class NotificationIntegrationTest {
         var ds=new DriverManagerDataSource("jdbc:h2:mem:"+UUID.randomUUID()+";MODE=MySQL;DB_CLOSE_DELAY=-1;LOCK_TIMEOUT=5000","sa","");
         flyway=Flyway.configure().dataSource(ds).load();flyway.migrate();
         jdbc=new JdbcTemplate(ds);manager=new DataSourceTransactionManager(ds);tx=new TransactionTemplate(manager);
-        notifications=new CustomerNotifications(jdbc,json);
+        notifications=new ServicioAvisosClientes(jdbc,json);
         sender=mock(NotificationSender.class);worker=new NotificationWorker(jdbc,sender,manager);
     }
     private long request() {
-        return tx.execute(status -> ((Number)new PublicController(jdbc,new CustomerChat(jdbc),notifications,new PublicCatalog(jdbc)).solicitud(
+        return tx.execute(status -> ((Number)new PublicController(jdbc,new ServicioAsistenteClientes(jdbc),notifications,new PublicCatalog(jdbc)).solicitud(
             new PublicController.Solicitud("servicio","Ana","3001234567","No prende el equipo",contact)).get("id")).longValue());
     }
     private int count(String sql) { return jdbc.queryForObject(sql,Integer.class); }
@@ -109,20 +113,20 @@ class NotificationIntegrationTest {
     }
     @Test void completeRepairQueuesReadyOnceAndNeverLeaksDiagnosisInMessage() {
         long requestId=request();
-        var technician=new TecnicoController(jdbc,notifications);
+        var technician=new ControladorTaller(jdbc, new ServicioOrdenesTaller(jdbc, notifications));
         var auth=new UsernamePasswordAuthenticationToken("tecnico","unused");
-        Long id=tx.execute(status->{var response=technician.recibir(new TecnicoController.Recepcion(requestId,"Laptop","Modelo",null,null),auth);return ((Number)((Map<?,?>)response.getBody()).get("id")).longValue();});
+        Long id=tx.execute(status->{var response=technician.recibir(new ServicioOrdenesTaller.Recepcion(requestId,"Laptop","Modelo",null,null),auth);return ((Number)((Map<?,?>)response.getBody()).get("id")).longValue();});
         assertEquals("en proceso",jdbc.queryForObject("SELECT estado FROM solicitudes WHERE id=?",String.class,requestId));
         tx.execute(status->{
-            assertEquals(200,technician.actualizar(id,new TecnicoController.Actualizacion("diagnostico","Nota privada",null,new BigDecimal("100"),null),auth).getStatusCode().value());
-            assertEquals(200,technician.actualizar(id,new TecnicoController.Actualizacion("esperando_autorizacion",null,null,null,null),auth).getStatusCode().value());
-            assertEquals(200,technician.actualizar(id,new TecnicoController.Actualizacion("en_reparacion",null,null,null,true),auth).getStatusCode().value());
-            assertEquals(200,technician.actualizar(id,new TecnicoController.Actualizacion("listo",null,"Trabajo privado",null,null),auth).getStatusCode().value());
-            technician.actualizar(id,new TecnicoController.Actualizacion("listo",null,null,null,null),auth);return null;
+            assertEquals(200,technician.actualizar(id,new ServicioOrdenesTaller.Actualizacion("diagnostico","Nota privada",null,new BigDecimal("100"),null),auth).getStatusCode().value());
+            assertEquals(200,technician.actualizar(id,new ServicioOrdenesTaller.Actualizacion("esperando_autorizacion",null,null,null,null),auth).getStatusCode().value());
+            assertEquals(200,technician.actualizar(id,new ServicioOrdenesTaller.Actualizacion("en_reparacion",null,null,null,true),auth).getStatusCode().value());
+            assertEquals(200,technician.actualizar(id,new ServicioOrdenesTaller.Actualizacion("listo",null,"Trabajo privado",null,null),auth).getStatusCode().value());
+            technician.actualizar(id,new ServicioOrdenesTaller.Actualizacion("listo",null,null,null,null),auth);return null;
         });
         assertEquals(2,count("SELECT COUNT(*) FROM notificaciones WHERE evento='servicio_listo'"));
         assertEquals("listo",jdbc.queryForObject("SELECT estado FROM solicitudes WHERE id=?",String.class,requestId));
-        tx.execute(status->technician.actualizar(id,new TecnicoController.Actualizacion("entregado",null,null,null,null),auth));
+        tx.execute(status->technician.actualizar(id,new ServicioOrdenesTaller.Actualizacion("entregado",null,null,null,null),auth));
         assertEquals("cerrado",jdbc.queryForObject("SELECT estado FROM solicitudes WHERE id=?",String.class,requestId));
         assertEquals(0,count("SELECT COUNT(*) FROM notificaciones WHERE referencia LIKE '%privad%'"));
     }

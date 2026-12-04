@@ -14,6 +14,20 @@ El backend sirve tanto la web pública como las API de las aplicaciones internas
 - Construcción y utilidades: `packaging/`; guías en `documentacion/`.
 - Despliegue: `Dockerfile` y `render.yaml`.
 
+### Dónde editar cada función del backend
+
+| Si quieres cambiar… | Archivo |
+| --- | --- |
+| Las rutas del vendedor, su historial o los recibos | [ControladorVentas.java](java-backend/src/main/java/com/tecnopc/admin/ventas/ControladorVentas.java) |
+| Las reglas al registrar una venta, calcular el total o descontar inventario | [ServicioRegistroVentas.java](java-backend/src/main/java/com/tecnopc/admin/ventas/ServicioRegistroVentas.java) |
+| Las rutas que muestran solicitudes, reparaciones y eventos | [ControladorTaller.java](java-backend/src/main/java/com/tecnopc/admin/taller/ControladorTaller.java) |
+| Las reglas para recibir un equipo o cambiar el estado de una reparación | [ServicioOrdenesTaller.java](java-backend/src/main/java/com/tecnopc/admin/taller/ServicioOrdenesTaller.java) |
+| Las reglas de los reintentos que evitan duplicar ventas y pedidos | [ServicioIdempotencia.java](java-backend/src/main/java/com/tecnopc/admin/operaciones/ServicioIdempotencia.java) |
+| Las comprobaciones de disponibilidad del servidor y la base | [ControladorEstadoSistema.java](java-backend/src/main/java/com/tecnopc/admin/estado/ControladorEstadoSistema.java) |
+| Los controles para solicitudes de las aplicaciones de escritorio | [FiltroSolicitudesEscritorio.java](java-backend/src/main/java/com/tecnopc/admin/seguridad/FiltroSolicitudesEscritorio.java) |
+| La preparación de avisos a clientes | [ServicioAvisosClientes.java](java-backend/src/main/java/com/tecnopc/admin/avisos/ServicioAvisosClientes.java) |
+| Las respuestas y recomendaciones del asistente de la tienda | [ServicioAsistenteClientes.java](java-backend/src/main/java/com/tecnopc/admin/asistente/ServicioAsistenteClientes.java) |
+
 ## Requisitos
 
 Para desarrollo: JDK 21, Maven 3.9 y una base MySQL 8 o TiDB accesible.

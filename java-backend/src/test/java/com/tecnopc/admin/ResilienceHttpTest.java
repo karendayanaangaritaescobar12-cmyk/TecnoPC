@@ -1,5 +1,6 @@
 package com.tecnopc.admin;
 
+import com.tecnopc.admin.asistente.ServicioAsistenteClientes;
 import java.net.URI;
 import java.net.http.*;
 import java.time.Duration;
@@ -17,7 +18,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 
-/** Real HTTP sockets and a bounded Hikari/H2 pool; no TiDB or external provider. */
+/** Usa conexiones HTTP reales y un grupo limitado de conexiones Hikari con H2. */
 @SpringBootTest(webEnvironment=SpringBootTest.WebEnvironment.RANDOM_PORT,properties={
     "spring.datasource.url=jdbc:h2:mem:resilience;MODE=MySQL;DB_CLOSE_DELAY=-1",
     "spring.datasource.username=sa","spring.datasource.password=","spring.datasource.driver-class-name=org.h2.Driver",
@@ -28,7 +29,7 @@ class ResilienceHttpTest {
     @LocalServerPort int port;
     @Autowired JdbcTemplate jdbc;
     @Autowired DataSource datasource;
-    @MockitoBean CustomerChat chat;
+    @MockitoBean ServicioAsistenteClientes chat;
     private final HttpClient client=HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(2)).build();
     private HttpRequest get(String path){return HttpRequest.newBuilder(URI.create("http://127.0.0.1:"+port+path)).timeout(Duration.ofSeconds(10)).GET().build();}
     private HttpRequest chat(){return HttpRequest.newBuilder(URI.create("http://127.0.0.1:"+port+"/api/public/chatbot"))

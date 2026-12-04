@@ -21,7 +21,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 
-/** Distinct, catalogued scenarios. H2 only; all provider traffic is mocked. */
+/** Escenarios independientes y catalogados. Usan H2 y simulan las llamadas a proveedores. */
 @SpringBootTest(properties={"spring.datasource.url=jdbc:h2:mem:adversarial-roles;MODE=MySQL;DB_CLOSE_DELAY=-1",
  "spring.datasource.username=sa","spring.datasource.password=","spring.datasource.driver-class-name=org.h2.Driver",
  "ADMIN_USER=matrix-admin","ADMIN_PASSWORD=matrix-test-password-2026","MP_WEBHOOK_SECRET=test-only",
@@ -59,7 +59,7 @@ class AdversarialRolesTest {
  Map<String,Object> product(String category){var p=new LinkedHashMap<String,Object>();p.put("nombre","Producto prueba");p.put("categoria",category);p.put("sku","NEW-TEST");p.put("especificaciones","Prueba");p.put("stock",10);p.put("stockMinimo",2);p.put("costo",50);p.put("precio",100);p.put("stockAnterior",10);return p;}
  Map<String,Object> sale(String name,Object quantity){var item=new LinkedHashMap<String,Object>();item.put("productoId",1);item.put("cantidad",quantity);return new LinkedHashMap<>(Map.of("clienteNombre",name,"items",List.of(item)));}
  void reset(){
-  // Sequential independent cases: reset admission history, not production limits.
+  // Cada caso reinicia el historial de admisión y conserva los límites de producción.
   for(var chain:security.getFilterChains())for(var filter:chain.getFilters()){
    if(filter instanceof LoginAttemptFilter){((Map<?,?>)ReflectionTestUtils.getField(filter,"buckets")).clear();}
    if(filter instanceof PublicRequestFilter){((Map<?,?>)ReflectionTestUtils.getField(filter,"windows")).clear();}
@@ -161,7 +161,7 @@ class AdversarialRolesTest {
   }
  }
  void identifiers(){
-  // Literal single path segments; no ambiguous decoding in this matrix.
+  // Esta matriz usa segmentos de ruta literales que admiten una única interpretación.
   List<String> ids=new ArrayList<>(List.of("1","0","-1","9223372036854775807","-9223372036854775808","9223372036854775808","1.5","null","undefined","NaN","VEN-MATRIX-BASE","'","1'OR'1'='1","<script>","用户","😀","a b","a+b","a=b","a&b","a;b","a%b","a#b","a?b","a:b","a@b","a,b","a(b)","a[b]","a{b}","a|b","a~b","a!b","a$b","a*b","a_b","a-b","a.b","0001","+1","-0","1e3","0x01","TRUE","false","A".repeat(64),"B".repeat(65),"C".repeat(200),"é","550e8400-e29b-41d4-a716-446655440000"));
   assertEquals(50,ids.size());
   for(String role:roles)for(int i=0;i<ids.size();i++)for(boolean tech:new boolean[]{false,true}){
@@ -171,7 +171,7 @@ class AdversarialRolesTest {
    add("IDENTIFIER",role+" idVariant="+i+" tech="+tech+" expected="+expected,()->{
     var req=get(tech?"/api/tecnico/reparaciones/{id}/eventos":"/api/vendedor/ventas/{id}/recibo",id);
     var response=mvc.perform(as(req,role)).andReturn().getResponse();
-    // StrictHttpFirewall rejects semicolon/encoded percent before authentication.
+    // StrictHttpFirewall rechaza el punto y coma y el porcentaje codificado antes de autenticar.
     boolean firewall=id.contains(";")||id.contains("%");
     assertEquals(firewall?400:expected,response.getStatus(),response.getContentAsString());
     if(!allowed||firewall)assertFalse(response.getContentAsString().contains("CLIENTE-RESERVADO-PRUEBA"));

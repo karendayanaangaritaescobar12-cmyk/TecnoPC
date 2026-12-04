@@ -98,7 +98,7 @@ seguimiento público hacen falta referencias privadas y controles adecuados.
   por una lista permitida; no se identificó allí una concatenación libre del usuario.
 - Validación y cuerpo máximo de 64 KiB en los POST públicos; cuotas por ruta e IP
   de conexión, acotadas en memoria y con respuesta 429.
-- Cambios internos iniciados desde navegador rechazados por `DesktopRequestFilter`;
+- Cambios internos iniciados desde navegador rechazados por `FiltroSolicitudesEscritorio`;
   se exige JSON para mutaciones. Los clientes nativos requieren HTTPS para servidores remotos.
 - Precios de pago obtenidos de la base, transacciones y bloqueo de stock al aprobar.
 - Webhook HMAC con comparación de tiempo constante y comprobación de ID, importe,
@@ -179,7 +179,7 @@ y evidencia de las condiciones de explotabilidad. No afirmar «sin CVE» por pas
 ### P1 — Reintentos y consistencia de dinero
 
 **Evidencia:** `PaymentService.start` crea una referencia nueva en cada llamada;
-el pedido se guarda antes de crear la preferencia externa. `VendedorController.venta`
+el pedido se guarda antes de crear la preferencia externa. `ServicioRegistroVentas.registrar`
 tampoco recibe una clave de idempotencia. Deshabilitar un botón y reabrir un recibo
 sin crear pedidos ayuda, pero no cubre la pérdida de respuesta del primer POST.
 

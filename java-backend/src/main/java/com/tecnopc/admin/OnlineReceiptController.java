@@ -10,7 +10,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
 
-/** The 128-bit random order reference is a private bearer capability, never a sequential ID. */
+/** La referencia aleatoria de 128 bits permite consultar el recibo privado a quien la posea. */
 @RestController @RequestMapping("/api/public/pagos/recibo")
 public class OnlineReceiptController {
  private final JdbcTemplate jdbc;

@@ -1,5 +1,6 @@
 package com.tecnopc.admin;
 
+import com.tecnopc.admin.avisos.ServicioAvisosClientes;
 import org.junit.jupiter.api.*;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -14,7 +15,7 @@ import static org.mockito.Mockito.*;
 
 @SpringBootTest(properties={"spring.datasource.url=jdbc:h2:mem:dispatch-test;MODE=MySQL;DB_CLOSE_DELAY=-1","spring.datasource.username=sa","spring.datasource.password=","spring.datasource.driver-class-name=org.h2.Driver","ADMIN_USER=dispatch-admin","ADMIN_PASSWORD=dispatch-test-password","tecnopc.notifications.initial-delay-ms=3600000"})
 class NotificationDispatchTest {
- @Autowired JdbcTemplate jdbc;@Autowired CustomerNotifications notifications;@Autowired PlatformTransactionManager manager;
+ @Autowired JdbcTemplate jdbc;@Autowired ServicioAvisosClientes notifications;@Autowired PlatformTransactionManager manager;
  @MockitoBean NotificationSender sender;
  @Autowired @org.springframework.beans.factory.annotation.Qualifier("notificationDispatchExecutor") org.springframework.scheduling.concurrent.ThreadPoolTaskExecutor executor;
  final NotificationContact contact=new NotificationContact("prueba@example.invalid",null,true,false);
